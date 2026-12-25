@@ -1,75 +1,103 @@
-# JATAU RescueSwarm
+# JATAU-RescueSwarm
 
-Two drones that work as a pair after a flood. One searches 10 hectares and works out where people are stranded. The other brings each of them a relief kit.
+**Autonomous Drone-Based Disaster Response System**
 
-*The source code is private while we compete in NIDAR. This page shows what we are building and how far it has got.*
+JATAU-RescueSwarm is a two-drone system for finding and supplying people stranded by a flood. A light Scout searches up to 10 hectares, detects people with a YOLO model running on board, and geotags each one. A heavy-lift Delivery drone flies to the confirmed positions, checks each person again from above and releases a relief kit. The drones and the ground station share their own radio network, so one operator can run the mission with no mobile signal or internet.
+
+We are building it for the RescueSwarm problem statement of NIDAR 2026-27. The source code stays private during the competition.
 
 <picture>
-  <source media="(max-width: 600px)" srcset="images/drone-phone.webp">
-  <source media="(prefers-color-scheme: dark)" srcset="images/drone-dark.webp">
-  <img src="images/drone-light.webp" alt="3D render of the six-rotor delivery drone taken apart. From top to bottom: flight control and GPS, battery and radio link, the vision computer, the frame with its six arms, and ten relief kits between the landing legs." width="100%">
+  <source media="(prefers-reduced-motion: reduce)" srcset="images/drones-still.webp">
+  <img src="images/drones.webp" alt="The two drones side by side at the same scale, propellers turning. On the left the Scout, a small six-rotor drone with tall landing legs. On the right the Delivery drone, about twice as wide, with a rack of orange relief kits under its body." width="100%">
 </picture>
 
-<sub>3D render of our delivery drone design, not a photo.</sub>
+| | Scout | Delivery |
+|---|---|---|
+| Role | Search, detect, geotag | Re-check, deliver, support the search |
+| Airframe | 550 mm carbon-fibre hexacopter | 1.4 m carbon-fibre hexacopter |
+| Take-off weight | 3.3 kg | About 20.6 kg with ten kits |
+| Thrust-to-weight | 2.2 | About 3.3 |
+| Payload | None | Ten 200 g kits, one servo per slot |
+| Sensing | Camera, downward LiDAR, GNSS | Tilting camera, downward LiDAR, GNSS |
 
-## Where the project stands
+<sub>Weights and thrust ratios are design estimates.</sub>
 
-| Part | How far it has got |
-|---|---|
-| Finding people from the air | **Bench-tested.** Runs on a real Raspberry Pi 4B. The final flight computer is not chosen yet |
-| Two-drone mission | **Simulated.** The best run located 15 of 25 people and dropped 14 kits |
-| Ground station | **Bench-tested.** Earlier versions showed live data from a real autopilot and Pi camera |
-| Kit rack | **Designed.** The CAD model passes 47 geometry tests. The first print is next |
-| Both aircraft together | **Not flown yet.** One drone flies first |
+## System description
 
-Last updated December 2026.
-
-## How a mission runs
+### Architecture
 
 <picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="images/system-phone-dark.svg">
   <source media="(max-width: 600px)" srcset="images/system-phone-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="images/system-dark.svg">
-  <img src="images/system-light.svg" alt="Diagram. Two drones, each with a camera, a Raspberry Pi and a flight controller, share a field Wi-Fi with the ground. The delivery drone also has a kit rack, which is not connected yet. On the ground are the mission console, a ground station and a safety pilot with a separate transmitter." width="100%">
+  <img src="images/system-light.svg" alt="Diagram. Each drone has a camera, a Raspberry Pi and a flight controller, and the Delivery drone also has a ten-slot kit rack. Both share a mesh radio network with the ground, where there is a mission console, a ground station and a safety pilot with a separate transmitter." width="100%">
 </picture>
 
-1. The operator loads the search area and presses **Start**.
-2. The scout takes off and searches the most likely places first.
-3. When its camera finds a person, the scout checks from above and sends the position to the other drone.
-4. The delivery drone flies to people in the order that keeps their total waiting time shortest. It looks for each person again before it drops a kit.
-5. Both return when the area is covered, the battery is low or time runs out. If the scout goes silent, the delivery drone takes over its search.
+Detection and mission planning run on each drone's Raspberry Pi, and ArduPilot handles flight control. Images are processed on board. The network carries survivor positions, telemetry, commands and a low-bandwidth video preview.
 
-A safety pilot with a separate radio transmitter can take over at any time.
+### How a mission runs
 
-## Our best simulated mission
+1. The operator loads the search boundary and priority zones, then presses Start.
+2. The Scout takes off and flies the highest-scoring search lane first.
+3. Repeated detections and three position fixes that agree turn a sighting into a geotag.
+4. The Delivery drone orders the confirmed positions to keep the total waiting time as low as possible.
+5. The Delivery drone re-checks each person from overhead, then releases one kit.
+6. Both drones come back when the area is covered, the battery reaches its reserve or the 30-minute limit is near.
 
-<picture>
-  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="images/mission-phone-dark.svg">
-  <source media="(max-width: 600px)" srcset="images/mission-phone-light.svg">
-  <source media="(prefers-color-scheme: dark)" srcset="images/mission-dark.svg">
-  <img src="images/mission-light.svg" alt="Timeline of one 30 minute simulated mission. Fourteen lines, one per relief kit, each running from the first sighting of a person to the moment the kit was dropped. Eleven kits landed within 1 metre of the person and three landed further away." width="100%">
-</picture>
+The operator can abort or recall both drones at any point.
 
-Each line runs from the first time a drone saw a person to the kit being dropped. This is run 21 in the Webots simulator, recorded on 11 October 2026.
+### Detection and geotagging
 
-Ten of the 25 people were never located. Three kits landed more than 1 m from the person, and one person waited more than six minutes after being seen.
+Both drones use YOLO26n, a compact Ultralytics model. We retrained it on 12,843 image tiles from the SARD search-and-rescue set and VisDrone aerial footage, with separate labels for lying and upright people. A tracker follows each person between frames. The geotag is computed from the person's position in the image, the drone's attitude and its LiDAR height.
 
-## How the search decides where to look
+| Measurement | Result |
+|---|---|
+| mAP50, SARD test images | 0.94 |
+| mAP50, SARD and VisDrone combined | 0.81 |
+| Detector speed on a Raspberry Pi 5 | About 30 frames per second |
+| Model size | 9.3 MB |
+
+<sub>480 px input. Speed is a bench measurement of the detector alone, without camera, tracking or geotagging.</sub>
+
+Small upright people in crowded scenes are still the hardest case. The next training run adds more of that footage.
+
+### How the search decides where to look
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="images/search-still.webp">
   <img src="images/search.webp" alt="3D animation of a simulated search. Each column is a patch of ground and its height is the chance that someone is still there. Columns sink as the drones search them and rise around each person found. The run ends with six people found and six kits delivered in 11.2 minutes." width="100%">
 </picture>
 
-Each column is a patch of ground, and its height is the chance that someone is still there. A patch sinks once a camera has seen it. When a drone finds a person, the unsearched patches nearby rise, because flood survivors tend to gather on the same roofs and high ground.
+The planner is based on Wolf Pack search, with full-coverage lanes in place of random movement. Each lane is scored by how much unsearched priority it holds and how long it takes to reach, and the best lane is flown next.
 
-This is a smaller test than the mission above, with six people to find.
+In the animation, column height is the chance that someone is still in that patch. A patch drops once a camera has covered it. The patches around a new find rise, because flood survivors tend to gather on the same roofs and high ground. This example is a smaller test with six people.
 
-## Still to do
+### Route planning and delivery order
 
-- [ ] Print one slot of the kit rack and connect it to the mission software
-- [ ] Test the field network with two drones on the ground
-- [ ] Fly one drone, then both
+A modified Dijkstra search finds the flight time between every pair of points without leaving the geofence. The Held-Karp algorithm then picks the delivery order with the lowest total waiting time, and its answer is exact for up to 12 people. Both run again each time a person is confirmed. The legs are smoothed into curves so the drone does not stop at every corner.
+
+### Our best simulated mission
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="images/mission-phone-dark.svg">
+  <source media="(max-width: 600px)" srcset="images/mission-phone-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="images/mission-dark.svg">
+  <img src="images/mission-light.svg" alt="Animated map of a simulated mission over a 10 hectare area, drawn from the flight log. Blue lines show the Scout's path and orange lines the Delivery drone's path. 19 of 25 people were geotagged with a median error of 0.47 metres, 14 relief kits were dropped, and the first kit was dropped 2 minutes 9 seconds after the start." width="100%">
+</picture>
+
+This replay comes from the flight log of a Webots run on 17 October 2026: a 10-hectare flooded village with 25 people and no manual input after Start. Of the 14 kits, 13 landed within 2 m of a person and 7 within 1 m. Both drones were back on the ground after 29 min 13 s.
+
+The 0.47 m median uses the most accurate geotag for each person. Six people were not found, and three of the 19 geotags later drifted to more than 3.5 m off. The simulated Delivery drone carried 25 kits, while the rack we designed holds ten.
+
+Our results so far come from simulation and bench tests. Flight tests come next.
+
+### Safety
+
+- **Separation:** the drones use different altitude layers, and the Delivery drone gives way by climbing.
+- **Link loss:** a backup radio takes over. If that fails too, the drone holds position and then returns.
+- **Automatic return:** low battery or leaving the geofence sends the drone home.
+- **Loss of the Scout:** the Delivery drone takes over the search.
+- **Manual control:** each drone has a separate radio transmitter, so a safety pilot can take over.
 
 ## Team
 
