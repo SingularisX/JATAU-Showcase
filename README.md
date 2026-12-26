@@ -74,11 +74,9 @@ A modified Dijkstra search finds the flight time between every pair of points wi
   <img src="images/mission-light.svg" alt="Animated map of a simulated mission over a 10 hectare area, drawn from the flight log. Blue lines show the Scout's path and orange lines the Delivery drone's path. 19 of 25 people were geotagged with a median error of 0.47 metres, 14 relief kits were dropped, and the first kit was dropped 2 minutes 9 seconds after the start." width="100%">
 </picture>
 
-This replay comes from the flight log of a Webots run on 17 October 2026: a 10-hectare flooded village with 25 people and no manual input after Start. Of the 14 kits, 13 landed within 2 m of a person and 7 within 1 m. Both drones were back on the ground after 29 min 13 s.
+This replay comes from the flight log of a Webots simulation run on 17 October 2026: a virtual  flooded area with 25 people and no manual input after Start. Of the 14 kits, 13 landed within 2 m of a person and 7 within 1 m. Both drones were back on the ground after 29 min 13 s.
 
 The 0.47 m median uses the most accurate geotag for each person. Six people were not found, and three of the 19 geotags later drifted to more than 3.5 m off. The simulated Delivery drone carried 25 kits, while the rack we designed holds ten.
-
-Our results so far come from simulation and bench tests. Flight tests come next.
 
 ### Safety
 
