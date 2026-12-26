@@ -4,8 +4,6 @@
 
 JATAU-RescueSwarm is a two-drone system for finding and supplying people stranded by a flood. A light Scout searches up to 10 hectares, detects people with a YOLO model running on board, and geotags each one. A heavy-lift Delivery drone flies to the confirmed positions, checks each person again from above and releases a relief kit. The drones and the ground station share their own radio network, so one operator can run the mission with no mobile signal or internet.
 
-We are building it for the RescueSwarm problem statement of NIDAR 2026-27. The source code stays private during the competition.
-
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="images/drones-still.webp">
   <img src="images/drones.webp" alt="The two drones side by side at the same scale, propellers turning. On the left the Scout, a small six-rotor drone with tall landing legs. On the right the Delivery drone, about twice as wide, with a rack of orange relief kits under its body." width="100%">
@@ -19,8 +17,6 @@ We are building it for the RescueSwarm problem statement of NIDAR 2026-27. The s
 | Thrust-to-weight | 2.2 | About 3.3 |
 | Payload | None | Ten 200 g kits, one servo per slot |
 | Sensing | Camera, downward LiDAR, GNSS | Tilting camera, downward LiDAR, GNSS |
-
-<sub>Weights and thrust ratios are design estimates.</sub>
 
 ## System description
 
