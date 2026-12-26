@@ -50,17 +50,6 @@ The operator can abort or recall both drones at any point.
 
 Both drones use YOLO26n, a compact Ultralytics model. We retrained it on 12,843 image tiles from the SARD search-and-rescue set and VisDrone aerial footage, with separate labels for lying and upright people. A tracker follows each person between frames. The geotag is computed from the person's position in the image, the drone's attitude and its LiDAR height.
 
-| Measurement | Result |
-|---|---|
-| mAP50, SARD test images | 0.94 |
-| mAP50, SARD and VisDrone combined | 0.81 |
-| Detector speed on a Raspberry Pi 5 | About 30 frames per second |
-| Model size | 9.3 MB |
-
-<sub>480 px input. Speed is a bench measurement of the detector alone, without camera, tracking or geotagging.</sub>
-
-Small upright people in crowded scenes are still the hardest case. The next training run adds more of that footage.
-
 ### How the search decides where to look
 
 <picture>
